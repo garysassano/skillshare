@@ -561,9 +561,6 @@ func (s *Service) previewResolved(source *Source, resolutions []Resolution) (*Pl
 				return nil, err
 			}
 			p.Notices = append(p.Notices, fmt.Sprintf("%s points at the config_dir of target %s; %s syncs %s instead", accountEnv[agent], account, agent, path))
-		} else if redirected, plain := s.undeclaredRedirect(agent); redirected != "" {
-			dir, _ := s.configDir(agent)
-			p.Notices = append(p.Notices, fmt.Sprintf("%s is set in this shell, so %s syncs %s, not %s; %s", accountEnv[agent], agent, redirected, plain, undeclaredRedirectHint(agent, dir)))
 		}
 	}
 	desired, renderedRoots, err := s.renderWithRoots(source)
@@ -580,6 +577,11 @@ func (s *Service) previewResolved(source *Source, resolutions []Resolution) (*Pl
 				notice := fmt.Sprintf("%s: managed MCP entry %s in %s is left unchanged because the path no longer resolves to this target; sync where its home resolves to manage it", shownTarget(owned.Target), owned.Name, owned.Path)
 				if owned.Root == nil && !strings.HasPrefix(owned.Target, claudeOffPrefix) {
 					notice += "; this older ownership record has no saved scope; see the MCP reference for recovery"
+				}
+				if redirected, plain := s.undeclaredRedirect(owned.Target); redirected != "" && owned.Path == plain {
+					// The shell, not the config, moved the home: say so, and how to keep both.
+					dir, _ := s.configDir(owned.Target)
+					notice += fmt.Sprintf("; %s is set in this shell, so %s syncs %s instead; %s", accountEnv[owned.Target], owned.Target, redirected, undeclaredRedirectHint(owned.Target, dir))
 				}
 				p.Notices = append(p.Notices, notice)
 				continue
