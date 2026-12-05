@@ -259,6 +259,34 @@ func (s *Service) configDir(agent string) (string, string) {
 	return dir, ""
 }
 
+// undeclaredRedirect is the global file an Agent's own variable (CLAUDE_CONFIG_DIR and the
+// like) moves its MCP entries to, when no account target declares that directory. A sync
+// from such a shell writes there, not to the Agent's default file, which it returns too.
+// Both are empty when the variable is unset, names an account, or changes nothing.
+func (s *Service) undeclaredRedirect(agent string) (redirected, plain string) {
+	if dir, account := s.configDir(agent); dir == "" || account != "" || s.account != "" {
+		return "", ""
+	}
+	global := *s
+	global.ProjectRoot = ""
+	unset := global
+	unset.ConfigDirs = maps.Clone(s.ConfigDirs)
+	delete(unset.ConfigDirs, agent)
+	redirected, err := global.nativePath(agent)
+	if err != nil {
+		return "", ""
+	}
+	if plain, err = unset.nativePath(agent); err != nil || sameDir(redirected, plain) {
+		return "", ""
+	}
+	return redirected, plain
+}
+
+// undeclaredRedirectHint tells how to keep both files synced from any shell.
+func undeclaredRedirectHint(agent, dir string) string {
+	return fmt.Sprintf("declare %s as a target (agent: %s, config_dir: %s) and add it to the servers' targets to sync both from any shell", dir, agent, dir)
+}
+
 func sameDir(a, b string) bool {
 	// Filesystem identity also recognizes case aliases on case-insensitive volumes.
 	aInfo, aErr := os.Stat(a)

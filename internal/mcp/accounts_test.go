@@ -600,3 +600,50 @@ func TestReferencesNameWhereATargetIsStillSelected(t *testing.T) {
 		t.Fatalf("a config that cannot be read must not block a removal: %q", got)
 	}
 }
+
+// A shell whose CLAUDE_CONFIG_DIR names no account target syncs another file than a
+// plain shell. Sync and check must say so and name the account target that settles it.
+func TestUndeclaredAgentHomeNamesTheAccountTarget(t *testing.T) {
+	for agent, env := range map[string]string{"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"} {
+		t.Run(agent, func(t *testing.T) {
+			s := testService(t)
+			config := fmt.Sprintf("mcp:\n  targets: [%s]\n  servers:\n    demo:\n      url: https://example.com/mcp\n", agent)
+			if err := os.WriteFile(s.ConfigPath, []byte(config), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Apply(""); err != nil {
+				t.Fatal(err)
+			}
+			p, err := s.Preview()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(strings.Join(p.Notices, "\n"), env) {
+				t.Fatalf("notice without an override: %v", p.Notices)
+			}
+			other := filepath.Join(s.Home, "other-profile")
+			s.ConfigDirs = map[string]string{agent: other}
+			p, err = s.Preview()
+			if err != nil {
+				t.Fatal(err)
+			}
+			notices := strings.Join(p.Notices, "\n")
+			if !strings.Contains(notices, env+" is set") || !strings.Contains(notices, "config_dir: "+other) {
+				t.Fatalf("missing undeclared-home notice: %v", p.Notices)
+			}
+			report, err := s.Check(CheckOptions{SkipDNS: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, f := range report.Servers[0].Findings {
+				if f.Check == "home" && f.Target == agent && strings.Contains(f.Message, env) && strings.Contains(f.Message, "config_dir: "+other) {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("check does not explain the redirect: %+v", report.Servers[0].Findings)
+			}
+		})
+	}
+}

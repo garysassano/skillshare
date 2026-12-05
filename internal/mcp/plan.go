@@ -561,6 +561,9 @@ func (s *Service) previewResolved(source *Source, resolutions []Resolution) (*Pl
 				return nil, err
 			}
 			p.Notices = append(p.Notices, fmt.Sprintf("%s points at the config_dir of target %s; %s syncs %s instead", accountEnv[agent], account, agent, path))
+		} else if redirected, plain := s.undeclaredRedirect(agent); redirected != "" {
+			dir, _ := s.configDir(agent)
+			p.Notices = append(p.Notices, fmt.Sprintf("%s is set in this shell, so %s syncs %s, not %s; %s", accountEnv[agent], agent, redirected, plain, undeclaredRedirectHint(agent, dir)))
 		}
 	}
 	desired, renderedRoots, err := s.renderWithRoots(source)
