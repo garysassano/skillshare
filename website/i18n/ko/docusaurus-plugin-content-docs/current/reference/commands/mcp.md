@@ -796,7 +796,7 @@ warning으로는 실패하지 않습니다. 알 수 없는 서버 이름은 erro
 }
 ```
 
-`check`는 `env`, `command`, `pin`, `url`, `dns`, `client-rule`, `sync`, `targets`,
+`check`는 `env`, `command`, `pin`, `url`, `dns`, `client-rule`, `sync`, `home`, `targets`,
 `tools`, `tool-change`, `live` 중 하나입니다.
 `target`은 Agent 또는 계정을 나타내며, 결과가 서버 자체에 관한 것이면 비어 있습니다.
 `subject`는 `env`, `command`, `pin`, `dns` 결과에서 변수, 명령, 패키지, 이미지, 호스트를 나타내고, 성공한 `live` 프로브에서는

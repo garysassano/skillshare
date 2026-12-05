@@ -578,6 +578,11 @@ func (s *Service) previewResolved(source *Source, resolutions []Resolution) (*Pl
 				if owned.Root == nil && !strings.HasPrefix(owned.Target, claudeOffPrefix) {
 					notice += "; this older ownership record has no saved scope; see the MCP reference for recovery"
 				}
+				if redirected, plain := s.undeclaredRedirect(owned.Target); redirected != "" && owned.Path == plain {
+					// The shell, not the config, moved the home: say so, and how to keep both.
+					dir, _ := s.configDir(owned.Target)
+					notice += fmt.Sprintf("; %s is set in this shell, so %s syncs %s instead; %s", accountEnv[owned.Target], owned.Target, redirected, undeclaredRedirectHint(owned.Target, dir))
+				}
 				p.Notices = append(p.Notices, notice)
 				continue
 			}

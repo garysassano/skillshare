@@ -240,6 +240,12 @@ func (s *Service) Check(opts CheckOptions) (*CheckReport, error) {
 		}
 		result := byKey[k]
 		result.Findings = append(result.Findings, f)
+		if redirected, plain := s.undeclaredRedirect(c.Target); redirected != "" && c.Path == redirected && f.Level != "info" {
+			// Otherwise a shell with CLAUDE_CONFIG_DIR set reads as an unsynced default file.
+			dir, _ := s.configDir(c.Target)
+			result.Findings = append(result.Findings, CheckFinding{Level: "info", Check: "home", Target: c.Target, Subject: accountEnv[c.Target],
+				Message: fmt.Sprintf("%s is set in this shell, so %s syncs %s, not %s; %s", accountEnv[c.Target], c.Target, redirected, plain, undeclaredRedirectHint(c.Target, dir))})
+		}
 	}
 	if opts.Live {
 		s.checkLive(source, report, opts)
